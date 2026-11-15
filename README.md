@@ -29,6 +29,11 @@ and swats at the screen.
 Or download `calm-the-cat.html` and open it in a web browser. Either way it's
 one file, and progress is saved in that browser.
 
+**Use it on another computer:** on the "Who's playing?" screen, press "Move
+players to another computer", save the players to a file, and send that file to
+the other computer (email, a shared drive, a USB stick). Open the game there,
+go to the same screen and load the file.
+
 Calm the Cat is built on the [Classroom Timer Template](https://github.com/dragonfoxcode/classroom-timer-template).
 
 Vibe-coded with Claude.
