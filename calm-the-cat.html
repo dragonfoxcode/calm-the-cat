@@ -1097,6 +1097,13 @@
     @keyframes stage-flash { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(var(--flash-scale, 18)); opacity: 0; } }
     .stage-title h2, .stage-title > div > div, .stage-title p { text-shadow: 0 2px 0 rgb(var(--base-950) / 0.8), 0 0 14px rgb(var(--base-950) / 0.9); }
     html.light .stage-title h2, html.light .stage-title > div > div, html.light .stage-title p { text-shadow: 0 0 10px rgb(255 255 255 / 0.9); }
+    #catNameBtn {   /* "Name your cat": an engraved plaque */
+      background: rgb(0 0 0 / 0.28); border: 2px dashed rgb(var(--accent-400) / 0.55); border-radius: 6px;
+      box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.5);
+    }
+    #catNameBtn:hover { background: rgb(var(--accent-500) / 0.18); border-style: solid; }
+    html.light #catNameBtn { background: rgb(255 250 235 / 0.85); box-shadow: inset 0 2px 4px rgb(60 40 15 / 0.25); }
+    html.light #catNameBtn:hover { background: rgb(255 244 205); }
     .stage-quake { animation: stage-quake var(--quake-time, 0.5s) linear; }
     @keyframes stage-quake {
       0%, 100% { transform: translate(0, 0); }
@@ -2031,6 +2038,14 @@
           <div class="min-w-0">
             <div class="text-xs sm:text-sm font-bold uppercase tracking-widest text-quiet-300"><span id="catNameLabel">Mochi</span> is…</div>
             <h2 id="catStageName" class="text-3xl sm:text-4xl font-display font-bold text-white leading-tight">Awake</h2>
+            <!-- Her name, on a plaque: click to rename (the same as the dragon's name in Grow a Dragon) -->
+            <div id="catNameRow" class="mt-1 flex items-center gap-1.5 min-w-0">
+              <button id="catNameBtn" type="button" class="max-w-[16rem] inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 -ml-2 text-sm sm:text-base font-bold text-pink-300 hover:bg-violet-950/50 transition focus:outline-none focus:ring-2 focus:ring-pink-400"><span id="catNameText" class="truncate">Name your cat</span><span aria-hidden="true" class="text-xs">✏️</span></button>
+              <form id="catNameForm" class="hidden items-center gap-1.5" autocomplete="off">
+                <input id="catPlateInput" type="text" maxlength="16" placeholder="Name your cat" aria-label="Cat name" class="w-40 sm:w-48 bg-violet-950 border border-violet-600 rounded-lg px-2.5 py-1 text-sm text-white font-semibold focus:outline-none focus:border-pink-400 placeholder-violet-500">
+                <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-pink-500 hover:bg-pink-400 text-white on-color">Save</button>
+              </form>
+            </div>
             <p id="catStageDesc" class="text-xs sm:text-sm font-semibold text-slate-300">Wide awake and watching the class.</p>
             <div id="catDreams" class="hidden mt-1 text-xs sm:text-sm font-bold text-pink-300"></div>
           </div>
@@ -3585,6 +3600,50 @@
         if (typeof saved[k] === 'string' && LOOK_CHOICES[k][saved[k]]) catSettings[k] = saved[k];
       });
     } catch (e) {}
+    // The cat's name on the main screen: a plaque under her mood. Click it to rename her
+    // (the same as the dragon's name in Grow a Dragon). The Cat Style menu's name box does the same job.
+    function setCatName(v) {
+      catSettings.name = String(v).slice(0, 16);
+      saveCatSettings();
+      dom.catNameLabel.textContent = catNameText();
+      renderCatName();
+      renderCatSettings();
+      renderStyleMenu();
+    }
+    function renderCatName() {
+      if (dom.catNameForm.classList.contains('flex')) return;   // leave the box alone while typing
+      const name = catSettings.name.trim();
+      dom.catNameText.textContent = name || 'Name your cat';
+      dom.catNameBtn.classList.toggle('opacity-80', !name);
+      dom.catNameBtn.classList.toggle('font-display', !!name);
+      dom.catNameBtn.classList.toggle('text-lg', !!name);
+      dom.catNameBtn.title = name ? `${name}. Click to rename.` : 'Give this cat a name';
+    }
+    function editCatName(on, save) {
+      const form = dom.catNameForm;
+      if (!on) {
+        if (!form.classList.contains('flex')) return;
+        form.classList.remove('flex'); form.classList.add('hidden');
+        dom.catNameBtn.classList.remove('hidden');
+        if (save) setCatName(dom.catPlateInput.value.replace(/\s+/g, ' ').trim());
+        renderCatName();
+        return;
+      }
+      dom.catPlateInput.value = catSettings.name.trim();
+      dom.catNameBtn.classList.add('hidden');
+      form.classList.remove('hidden'); form.classList.add('flex');
+      dom.catPlateInput.focus(); dom.catPlateInput.select();
+    }
+    function setupCatNamePlate() {
+      dom.catNameBtn.addEventListener('click', () => editCatName(true));
+      dom.catNameForm.addEventListener('submit', (e) => { e.preventDefault(); editCatName(false, true); });
+      dom.catPlateInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();   // Space, R, F… are typing here, not hotkeys
+        if (e.key === 'Escape') editCatName(false, false);
+      });
+      dom.catPlateInput.addEventListener('blur', () => editCatName(false, true));
+      renderCatName();
+    }
     function saveCatSettings() {
       try { localStorage.setItem('calmcat-settings', JSON.stringify(catSettings)); } catch (e) {}
       // Keep the active cat in the gallery in step with her name and look
@@ -4029,6 +4088,10 @@
       catSvg: document.getElementById('catSvg'),
       stageScene: document.getElementById('stageScene'),
       catNameLabel: document.getElementById('catNameLabel'),
+      catNameBtn: document.getElementById('catNameBtn'),
+      catNameText: document.getElementById('catNameText'),
+      catNameForm: document.getElementById('catNameForm'),
+      catPlateInput: document.getElementById('catPlateInput'),
       catStageName: document.getElementById('catStageName'),
       catStageDesc: document.getElementById('catStageDesc'),
       catDreams: document.getElementById('catDreams'),
@@ -4626,6 +4689,7 @@
       CAT_STAGES.forEach(st => dom.catWrap.classList.toggle(`st-${st.key}`, st === s));
 
       dom.catNameLabel.textContent = catNameText();
+      renderCatName();
       const showScoop = state.litter > 0 && !(need && need.phase === 'scoop');
       dom.litterBtn.classList.toggle('hidden', !showScoop);
       dom.litterBtn.classList.toggle('animate-pulse', tooStinky());
@@ -6008,13 +6072,8 @@
         renderCatSettings();
         updateCatBar();
       });
-      document.getElementById('catNameInput').addEventListener('input', (e) => {
-        catSettings.name = e.target.value.slice(0, 16);
-        saveCatSettings();
-        dom.catNameLabel.textContent = catNameText();
-        renderCatSettings();
-        renderStyleMenu();
-      });
+      document.getElementById('catNameInput').addEventListener('input', (e) => setCatName(e.target.value));
+      setupCatNamePlate();
 
       // Settings already apply as they're changed, so this only closes the window.
       // It never resets: the clocks and the cat keep their progress.
