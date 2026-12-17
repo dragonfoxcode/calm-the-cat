@@ -1561,15 +1561,15 @@
        numbers lined up. Each clock card lies on its side: name on the left,
        digits on the right.
        ========================================================================== */
-    body #netCard { container-type: inline-size; }
-    body #netCard .timer-digits, body #netCard .timer-digits.long { font-size: clamp(32px, 12cqw, 72px); }
+    body :is(#netCard, #ratioCard) { container-type: inline-size; }
+    body :is(#netCard, #ratioCard) .timer-digits, body :is(#netCard, #ratioCard) .timer-digits.long { font-size: clamp(32px, 12cqw, 72px); }
     @media (min-width: 1024px) {
       body #playField { gap: 0.75rem 1.25rem; }
       body :is(#loudCard, #quietCard) {
         display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
         column-gap: 0.75rem; row-gap: 0.3rem; align-items: center; padding: 0.6rem 0.9rem; container-type: inline-size;
       }
-      body #netCard { padding: 0.45rem 0.9rem; }
+      body :is(#netCard, #ratioCard) { padding: 0.45rem 0.9rem; }
       body .tc-head { grid-column: 1; grid-row: 1; gap: 0.5rem; }
       body .tc-head > div:first-child { width: 44px; height: 44px; font-size: 22px; border-width: 3px; border-radius: 12px; }
       body .tc-head h2 { font-size: 24px; white-space: nowrap; }
@@ -1580,12 +1580,37 @@
       body .tc-main { grid-column: 2; grid-row: 1 / span 3; align-items: flex-end; text-align: right; padding: 0; min-width: 0; }
       body .tc-main > p { margin-top: 2px; font-size: 13px; }
       body .tc-main #silenceBox { margin-top: 4px; padding: 3px 8px; }
-      body :is(#loudCard, #quietCard, #netCard) .timer-digits { font-size: clamp(34px, calc(100cqw / 7.7), 110px); }
-      body :is(#loudCard, #quietCard, #netCard) .timer-digits.long { font-size: clamp(28px, calc(100cqw / 9.8), 86px); }
+      body :is(#loudCard, #quietCard, #netCard, #ratioCard) .timer-digits { font-size: clamp(34px, calc(100cqw / 7.7), 110px); }
+      body :is(#loudCard, #quietCard, #netCard, #ratioCard) .timer-digits.long { font-size: clamp(28px, calc(100cqw / 9.8), 86px); }
     }
     @media (min-width: 1024px) and (max-height: 800px) {
       body .tc-head > div > span { display: none; }
       body .tc-foot .kbd-row { display: none; }
+      body .tc-pill { display: none; }
+      body .tc-foot { grid-row: 2; align-self: start; }
+    }
+    /* ==========================================================================
+       FIT THE SCREEN (wide windows): the clocks, the cat and the controls always fit
+       in the window, however short it is. fitPlayField() measures the room left under
+       the header and sets --field-h; the stats and the diary stay below, a scroll away.
+       Narrow windows keep the stacked layout.
+       ========================================================================== */
+    @media (min-width: 1024px) {
+      html.fit-field body #playField { height: var(--field-h); }
+      html.fit-field body #playField > * { min-height: 0; }
+      html.fit-field body #catArea { min-height: 0; }
+      html.fit-field body #catWrap { width: auto; height: min(100%, 320px); max-width: 78%; }
+    }
+    @media (min-width: 1024px) and (max-height: 940px) {
+      html.fit-field body > main { padding-bottom: 0.75rem; } /* top padding kept: it holds the profile bar below the string lights */
+      html.fit-field body #fieldControls { margin-top: 0.75rem; }
+      html.fit-field body #fieldControls > button { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+      html.fit-field body #centerPauseBtn { width: 4rem; height: 4rem; }
+      html.fit-field body #catStage .stage-title { padding-top: 0.6rem; }
+      html.fit-field body #catStage .stage-bottom { padding-top: 0.5rem; padding-bottom: 0.6rem; }
+      html.fit-field body #catTrack { margin-bottom: 0.4rem; }
+      html.fit-field body #catHint { display: none; }
+      html.fit-field body .timer-card { gap: 0.5rem; }
     }
 </style>
 </head>
@@ -2041,10 +2066,10 @@
   <!-- Main Playing Field: Loud card | Cat stage | Quiet card -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 flex flex-col justify-center">
 
-    <div class="grid grid-cols-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 sm:gap-6 items-stretch">
+    <div id="playField" class="grid grid-cols-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] gap-3 sm:gap-6 items-stretch">
 
       <!-- CAT STAGE (center) -->
-      <section id="catStage" class="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-3 relative flex flex-col overflow-hidden rounded-[2.5rem] border-4 border-violet-800 shadow-2xl min-h-[420px] sm:min-h-[520px]">
+      <section id="catStage" class="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-4 relative flex flex-col overflow-hidden rounded-[2.5rem] border-4 border-violet-800 shadow-2xl min-h-[420px] sm:min-h-[520px]">
         <!-- Background: a cozy room that gets messier the crazier she gets (built by roomScene) -->
         <div id="stageScene" class="absolute inset-0"></div>
         <!-- Red glow while Loud Time winds her up -->
@@ -2173,10 +2198,18 @@
         </div>
         <div id="netTimeDisplay" class="relative z-10 timer-digits font-display numeral-display font-bold text-white select-none" aria-live="off">00:00</div>
       </div>
+      <!-- RATIO CARD: Quiet Time to Loud Time, the smaller side shown as 1 (green when quiet is ahead, red when loud is) -->
+      <div id="ratioCard" title="Quiet Time to Loud Time" class="relative flex items-center justify-between gap-3 px-4 py-2 sm:px-6 rounded-[2rem] bg-gradient-to-b from-violet-900 to-violet-950 border-4 border-violet-800 shadow-2xl overflow-hidden col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-4">
+        <div class="relative z-10 min-w-0">
+          <span class="block text-xs font-bold tracking-widest uppercase text-slate-300">Quiet : Loud</span>
+          <h2 class="text-lg sm:text-2xl font-display font-bold text-white leading-tight">Ratio</h2>
+        </div>
+        <div id="ratioDisplay" class="relative z-10 timer-digits font-display numeral-display font-bold text-white select-none" aria-live="off">1 : 1</div>
+      </div>
     </div>
 
     <!-- Controls: Reset · Swap · Play/Pause · Ticking -->
-    <div class="mt-6 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-sm">
+    <div id="fieldControls" class="mt-6 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-sm">
       <button id="quickResetBtn" class="flex items-center gap-2 px-5 py-3 text-base rounded-2xl bg-violet-900 border-2 border-violet-700 hover:border-pink-500 hover:bg-pink-950/40 text-slate-300 hover:text-pink-300 transition-all shadow-md font-semibold">
         <span>🔄 Reset</span>
         <span class="kbd ml-1" title="Hotkey: R">R</span>
@@ -4159,6 +4192,7 @@
       quietRatioLabel: document.getElementById('quietRatioLabel'),
       totalTimeDisplay: document.getElementById('totalTimeDisplay'),
       netTimeDisplay: document.getElementById('netTimeDisplay'),
+      ratioDisplay: document.getElementById('ratioDisplay'),
       totalSwitchesDisplay: document.getElementById('totalSwitchesDisplay'),
       currentModeLabel: document.getElementById('currentModeLabel'),
 
@@ -4431,6 +4465,17 @@
       dom.netTimeDisplay.classList.toggle('text-white', netSign === 0);
       dom.netTimeDisplay.classList.toggle('text-quiet-300', netSign > 0);
       dom.netTimeDisplay.classList.toggle('text-loud-400', netSign < 0);
+
+      // Ratio: Quiet to Loud, the smaller side as 1 (e.g. 3.5 : 1 or 1 : 2), from the time really spent
+      const ratioQ = state.quietElapsedMs, ratioL = state.loudElapsedMs;
+      const fmtRatio = (x) => x >= 100 ? '99+' : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10);
+      let ratioText = '1 : 1';
+      if (netSign > 0) ratioText = ratioL < 1000 ? '1 : 0' : fmtRatio(ratioQ / ratioL) + ' : 1';
+      else if (netSign < 0) ratioText = ratioQ < 1000 ? '0 : 1' : '1 : ' + fmtRatio(ratioL / ratioQ);
+      dom.ratioDisplay.textContent = ratioText;
+      dom.ratioDisplay.classList.toggle('text-white', netSign === 0);
+      dom.ratioDisplay.classList.toggle('text-quiet-300', netSign > 0);
+      dom.ratioDisplay.classList.toggle('text-loud-400', netSign < 0);
 
       let loudPercent = 50;
       let quietPercent = 50;
@@ -6156,6 +6201,41 @@
       SESSION_FIELDS.forEach(k => { snap[k] = state[k]; });
       try { localStorage.setItem(SESSION_KEY, JSON.stringify(snap)); } catch (e) {}
     }
+    // FIT THE SCREEN: in the wide layout, give the clocks and the cat exactly the height
+    // left between the header and the controls, so Start / Pause is never pushed off the
+    // bottom of a short screen. The CSS does the rest (see --field-h).
+    const FIELD_MIN_HEIGHT = 340; // shorter than this and the page scrolls instead
+    function fitPlayField() {
+      const root = document.documentElement;
+      const field = document.getElementById('playField');
+      const controls = document.getElementById('fieldControls');
+      if (!field || !controls) return;
+      if (!window.matchMedia('(min-width: 1024px)').matches) {
+        root.classList.remove('fit-field');
+        root.style.removeProperty('--field-h');
+        return;
+      }
+      root.classList.add('fit-field');
+      const top = field.getBoundingClientRect().top + window.scrollY;
+      const below = controls.offsetHeight + parseFloat(getComputedStyle(controls).marginTop) + 24; // + room for the Space key hint under the button
+      const h = Math.max(FIELD_MIN_HEIGHT, Math.floor(window.innerHeight - top - below));
+      root.style.setProperty('--field-h', `${h}px`);
+    }
+    function setupFitPlayField() {
+      window.addEventListener('resize', fitPlayField);
+      document.addEventListener('fullscreenchange', fitPlayField);
+      document.addEventListener('webkitfullscreenchange', fitPlayField);
+      // Anything above the field that changes height (the header wrapping, a notice opening) moves it
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(fitPlayField);
+        const main = document.querySelector('body > main');
+        for (let el = main.previousElementSibling; el; el = el.previousElementSibling) ro.observe(el);
+        ro.observe(document.getElementById('fieldControls'));
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPlayField);
+      fitPlayField();
+    }
+
     function restoreSession() {
       let s = null;
       try { s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
@@ -6207,6 +6287,7 @@
       applyCoat();
       renderCat();
       restoreSession();
+      setupFitPlayField();
       setInterval(saveSession, 5000);
       window.addEventListener('pagehide', saveSession);
       document.addEventListener('visibilitychange', () => { if (document.hidden) saveSession(); });
